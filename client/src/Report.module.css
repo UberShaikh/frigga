@@ -1,0 +1,136 @@
+.editor, .locked {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.locked {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.crumbs, .stepHeading, .steps footer, .actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.crumbs {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.crumbs a {
+  font-weight: 400;
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  text-decoration: underline;
+}
+
+.editor form, .details, .steps fieldset, .row, .control {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.editor form {
+  margin-top: var(--space-6);
+  gap: var(--space-6);
+}
+
+.editor fieldset, .steps header {
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+}
+
+.row {
+  grid-template-columns: 1fr 10rem;
+}
+
+.control {
+  gap: var(--space-1);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.control input, .control textarea, .control select {
+  font-weight: 400;
+  font-size: var(--text-body);
+}
+
+.steps header p, .steps footer span {
+  font-size: var(--text-label);
+  margin-top: var(--space-1);
+}
+
+.steps fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 0;
+  border-top: 1px solid var(--line);
+  row-gap: var(--space-2);
+}
+
+.stepHeading {
+  grid-column: 1 / -1;
+  gap: var(--space-1);
+}
+
+.stepHeading strong {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.stepHeading button {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink-secondary);
+}
+
+.stepHeading button:disabled {
+  opacity: .4;
+}
+
+.stepHeading button:enabled:hover {
+  background: var(--surface-muted);
+}
+
+.stepHeading button:last-child:enabled:hover {
+  color: var(--fail);
+  background: var(--fail-soft);
+}
+
+.steps footer {
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+
+.actions {
+  justify-content: end;
+  padding-bottom: var(--space-4);
+}
+
+@media (max-width: 40rem), (any-pointer: coarse) {
+  .control input, .control textarea, .control select {
+    font-size: var(--text-section);
+  }
+}
+
+@media (max-width: 40rem) {
+  .row, .steps fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor fieldset, .steps header, .steps footer {
+    padding: var(--space-4);
+  }
+}

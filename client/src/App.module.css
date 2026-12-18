@@ -1,0 +1,214 @@
+.auth, .feedback {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  min-height: 55dvh;
+}
+
+.auth {
+  min-height: 100dvh;
+}
+
+.card {
+  width: min(100%, 26rem);
+  min-width: 0;
+  padding: clamp(var(--space-5), 6vw, var(--space-8));
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.card h1 {
+  margin: var(--space-6) 0 var(--space-1);
+}
+
+.credentials {
+  display: grid;
+  gap: var(--space-5);
+  margin-block: var(--space-6);
+}
+
+.credentials > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.credentials label {
+  font-weight: 600;
+}
+
+.credentials p {
+  font-size: var(--text-label);
+}
+
+.credentials input, .credentials > button {
+  min-height: max(2.625rem, var(--control-height));
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 3rem;
+}
+
+.peek, .profile {
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.peek {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2.75rem;
+}
+
+.peek:hover {
+  color: var(--action);
+}
+
+.switchAuth {
+  text-align: center;
+  color: var(--ink-secondary);
+}
+
+.switchAuth button {
+  min-height: var(--control-height);
+}
+
+.header {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 4rem;
+}
+
+.bar a {
+  display: flex;
+  text-decoration: none;
+}
+
+.switcher {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-2);
+  font-weight: 500;
+  min-height: var(--control-height);
+}
+
+.switcher::before {
+  content: '';
+  height: var(--space-6);
+  width: 1px;
+  background: var(--line);
+  margin-right: var(--space-3);
+}
+
+.switcher svg {
+  color: var(--ink-secondary);
+  flex: none;
+}
+
+.switcher span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.switcher select {
+  cursor: pointer;
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+}
+
+.switcher:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.profile {
+  margin-left: auto;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  gap: var(--space-2);
+  padding: 0;
+}
+
+.profile span {
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: var(--text-label);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--action-soft);
+  color: var(--action);
+}
+
+.menu:popover-open {
+  display: grid;
+  gap: var(--space-4);
+  inset: 3.75rem max(var(--space-4), (100vw - var(--content-width)) / 2) auto auto;
+  max-width: min(20rem, 90vw);
+  min-width: min(14rem, 90vw);
+  overflow-wrap: anywhere;
+  padding: var(--space-4);
+  margin: 0;
+  box-shadow: 0 var(--space-2) var(--space-6) color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.content {
+  padding-block: var(--space-8);
+}
+
+@media (max-width: 40rem) {
+  .content {
+    padding-block: var(--space-5);
+  }
+
+  .bar {
+    min-height: 3.5rem;
+    gap: var(--space-3);
+  }
+
+  .bar .brand {
+    font-size: 1.0625rem;
+  }
+
+  .bar .brand svg {
+    width: 1.5625rem;
+  }
+
+  .switcher::before {
+    margin-right: 0;
+  }
+
+  .switcher svg:first-child, .profile svg {
+    display: none;
+  }
+}

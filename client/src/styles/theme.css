@@ -1,0 +1,205 @@
+/* Import once at the React entry point. Feature layout lives in CSS Modules. */
+:root {
+  color-scheme: light;
+  --canvas: #f7f8fa;
+  --surface: #ffffff;
+  --surface-muted: #eef1f5;
+  --ink: #162033;
+  --ink-secondary: #4e5c70;
+  --ink-subtle: #606d80;
+  --line: #dce1e9;
+  --control-border: #808b9c;
+
+  --action: #284bcf;
+  --action-hover: #1e39a6;
+  --on-action: #ffffff;
+  --action-soft: #eef2ff;
+  --focus: #1d4ed8;
+  --pass: #126347;
+  --pass-soft: #e8f6ef;
+  --fail: #ae253a;
+  --fail-soft: #fff0f1;
+  --blocked: #80500c;
+  --blocked-soft: #fff4db;
+
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --text-label: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-section: 1rem;
+  --text-title: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.625rem;
+  --control-height: 2.25rem;
+  --content-width: 74rem;
+  --rail-width: 20rem;
+  --motion: 140ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--text-body) / 1.5 var(--font-ui);
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  accent-color: var(--action);
+}
+
+a {
+  color: var(--action);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  scroll-margin-block: var(--space-4);
+}
+
+@media (any-pointer: coarse), (max-width: 40rem) {
+  :root {
+    --control-height: 2.75rem;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: var(--text-section);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+}
+
+h1, h2, p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h1, h2 {
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+h1 { font-size: var(--text-title); }
+h2 { font-size: var(--text-section); }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button, input, select, textarea { min-width: 0; }
+textarea { resize: vertical; }
+
+.workspace {
+  max-width: calc(var(--content-width) + 2 * var(--space-8));
+  padding-inline: var(--space-8);
+  margin-inline: auto;
+}
+
+.button, .field {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.field {
+  display: block;
+  width: 100%;
+}
+
+.field[aria-invalid="true"] { border-color: var(--fail); }
+
+.button, .link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--motion), border-color var(--motion);
+}
+
+.button:hover:not(:disabled) { background: var(--surface-muted); }
+
+.button.primary {
+  background: var(--action);
+  color: var(--on-action);
+  border-color: transparent;
+}
+
+.button.primary:hover:not(:disabled) { background: var(--action-hover); }
+.button:disabled, .link:disabled { opacity: 0.65; }
+
+.link {
+  background: none;
+  border: none;
+  color: var(--action);
+  padding: 0;
+}
+
+.link:hover { text-decoration: underline; }
+.muted { color: var(--ink-secondary); }
+.mono { font-family: var(--font-mono); }
+.error { color: var(--fail); overflow-wrap: anywhere; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--action-soft);
+  color: var(--action);
+  font-size: var(--text-label);
+  font-weight: 600;
+  border-radius: var(--radius-control);
+  padding: 2px var(--space-2);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .workspace { padding-inline: var(--space-4); }
+}
