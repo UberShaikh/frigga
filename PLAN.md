@@ -1,7 +1,7 @@
 # ReCheck — delivery plan
 
-**Stage** — design and planning. The application, tests and setup commands are still to be built.
-See [contributor rules](AGENTS.md) and [interface design](DESIGN.md).
+**Stage** — core workflow implemented. See [setup and verification](README.md),
+[contributor rules](AGENTS.md) and [interface design](DESIGN.md).
 
 ## The problem
 
@@ -81,7 +81,7 @@ a Verified bug. Starting a run has no server side effect. Cancel discards only t
 | --- | --- | --- |
 | Users | Login identity and password hash | Unique normalized email |
 | Projects | Owner, display name, fixed uppercase key, counter | Unique owner and key |
-| Bugs | Project, sequence number, report, embedded steps, state, revision | Unique project and number, project/status/update time for list |
+| Bugs | Project, generated key, report, embedded steps, state, revision | Unique project and key, project/status/update time for list |
 | Runs | Bug reference and immutable evidence | Bug and descending creation time |
 
 Use an atomic project counter to issue keys like SHOP-1. Gaps are acceptable. Store steps
@@ -142,9 +142,9 @@ Run targeted reviews per [AGENTS.md](AGENTS.md) at the end of each slice.
 
 ## Frigga submission
 
-Set up the **[Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)**
-before the first implementation slice. Confirm it works on this workspace. Use it early
-enough to resolve access problems. The following activities are proposed opportunities.
+The **[Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)**
+is required for this assignment. The following activities are proposed opportunities.
+The README tracks which activities actually took place.
 
 1. Trace a report from the React form to its MongoDB document. Check the actual request,
    server path and saved fields.
