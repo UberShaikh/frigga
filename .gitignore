@@ -1,0 +1,18 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies, builds and test output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.local/
+
+# Machine-specific files
+.DS_Store
+Thumbs.db
