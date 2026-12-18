@@ -1,0 +1,28 @@
+{
+  "name": "recheck",
+  "private": true,
+  "type": "module",
+  "workspaces": ["client", "server"],
+  "engines": { "node": ">=24.12" },
+  "overrides": {
+    "mongodb": "^7.9.1"
+  },
+  "scripts": {
+    "dev": "concurrently -k --names api,web \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build --workspaces",
+    "start": "npm start -w server",
+    "lint": "eslint client/src server/src client/vite.config.ts",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.0",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "mongodb-memory-server-core": "^11.0.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.48.0"
+  }
+}
