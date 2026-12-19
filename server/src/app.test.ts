@@ -3,7 +3,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { createApp } from './app.ts'
-import { publicOrigin } from './server.ts'
+import { publicOrigin, startupHint } from './server.ts'
 import { Bug, Project, Run, Session, User } from './models.ts'
 
 const origin = 'http://localhost:5173'
@@ -46,6 +46,17 @@ it('uses the Render URL, allows a custom domain and rejects insecure hosted orig
   expect(publicOrigin({ ...env, APP_ORIGIN: 'https://bugs.example.test' }, 10000)).toBe('https://bugs.example.test')
   expect(() => publicOrigin({ ...env, APP_ORIGIN: 'http://localhost:4000' }, 10000)).toThrow()
   expect(publicOrigin({}, 4000)).toBe('http://localhost:4000')
+})
+
+it('distinguishes connection failures without logging driver messages or secrets', () => {
+  const error = new Error('mongodb+srv://user:private@example.test/recheck')
+  error.name = 'MongooseServerSelectionError'
+  expect(startupHint(error)).toContain('Atlas IP access')
+  expect(startupHint(error)).not.toContain('private')
+  expect(startupHint({ code: 18 })).toContain('database user')
+  expect(startupHint({ code: 13 })).toContain('permissions')
+  expect(startupHint({ code: 'ENOTFOUND' })).toContain('DNS')
+  expect(startupHint(new Error('private'))).not.toContain('private')
 })
 
 it('serves health checks without authentication and issues secure cookies for HTTPS', async () => {
