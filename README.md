@@ -2,7 +2,7 @@
 
 ReCheck helps a developer reproduce a bug and verify the fix across builds. An issue holds
 the current instructions. Each completed run keeps a separate copy of what was actually
-tested, including the build, environment, outcomes and failure notes.
+tested, including the build, environment, outcomes and failure notes .
 
 ![Testing a cart regression on build 1.8.2](docs/screenshots/verification.png)
 
@@ -14,7 +14,7 @@ Use Node.js 24.12 or newer, npm 11 and a modern browser. From the repository roo
 
 ```sh
 npm ci
-npm run dev
+npm run dev 
 ```
 
 Wait for both Vite and the **ReCheck ready** message. Open [localhost:5173](http://localhost:5173)
