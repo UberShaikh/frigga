@@ -2,6 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { parseCookie } from 'cookie'
 import { Router, type Request, type RequestHandler, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
+import mongoose from 'mongoose'
 import { z } from 'zod'
 import { HttpError } from './http.ts'
 import { Session, User } from './models.ts'
@@ -35,11 +36,6 @@ function currentSession(req: Request) {
   return token ? digest(token) : null
 }
 
-async function revoke(req: Request) {
-  const id = currentSession(req)
-  if (id) await Session.deleteOne({ _id: id })
-}
-
 export const requireUser: RequestHandler = async (req, res, next) => {
   const id = currentSession(req)
   const session = id && await Session.findOne({ _id: id, expiresAt: { $gt: new Date() } })
@@ -61,12 +57,19 @@ export function authRouter(secure: boolean) {
     message: { error: { code: 'RATE_LIMIT', message: 'Too many attempts. Try again in 15 minutes.' } },
   })
 
-  async function signIn(req: Request, res: Response, user: { id: string, email: string }) {
-    await revoke(req)
+  async function signIn(req: Request, res: Response, user: InstanceType<typeof User>) {
+    const previous = currentSession(req)
+    const registering = user.isNew
     const token = randomBytes(32).toString('hex')
-    await Session.create({ _id: digest(token), userId: user.id, expiresAt: new Date(Date.now() + LIFETIME) })
+    await mongoose.connection.transaction(async session => {
+      if (registering) await user.save({ session })
+      if (previous) await Session.deleteOne({ _id: previous }, { session })
+      await new Session({
+        _id: digest(token), userId: user._id, expiresAt: new Date(Date.now() + LIFETIME),
+      }).save({ session })
+    })
     res.cookie(COOKIE, token, { ...cookie, maxAge: LIFETIME })
-    res.json({ id: user.id, email: user.email })
+    res.status(registering ? 201 : 200).json({ id: user.id, email: user.email })
   }
 
   router.post('/register', limit, async (req, res) => {
@@ -74,8 +77,8 @@ export function authRouter(secure: boolean) {
     const salt = randomBytes(16).toString('hex')
     const hash = await deriveKey(password, salt)
     try {
-      const user = await User.create({ email, passwordHash: salt + ':' + hash.toString('hex') })
-      await signIn(req, res.status(201), user)
+      const user = new User({ email, passwordHash: salt + ':' + hash.toString('hex') })
+      await signIn(req, res, user)
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 11000) {
         throw new HttpError(409, 'DUPLICATE_EMAIL', 'An account already exists for this email.')
@@ -98,7 +101,8 @@ export function authRouter(secure: boolean) {
 
   router.get('/me', requireUser, (_req, res) => res.json(res.locals.user))
   router.post('/logout', async (req, res) => {
-    await revoke(req)
+    const id = currentSession(req)
+    if (id) await Session.deleteOne({ _id: id })
     res.clearCookie(COOKIE, cookie).sendStatus(204)
   })
   return router

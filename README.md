@@ -36,6 +36,27 @@ origin and run `npm run build` followed by `npm start`. Express serves the compi
 and API together at [localhost:4000](http://localhost:4000) by default. Use HTTPS for a
 hosted deployment. The session cookie is marked Secure when the configured origin is HTTPS.
 
+## Deploy on Render with MongoDB Atlas
+
+The [Render Blueprint](render.yaml) runs the API and built React client as one free web
+service in Singapore. It installs build dependencies and starts the compiled server directly.
+
+1. Create an [Atlas cluster](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/)
+   and a database user with read/write access to the `recheck` database. Copy the Node.js
+   driver URI, set the database path to `/recheck` before the query string and percent-encode
+   special characters in the password.
+2. In Render create a [Blueprint](https://render.com/docs/blueprint-spec) from the repository
+   and supply `MONGODB_URI` in the secret prompt. Render provides the port and public URL.
+   Leave `APP_ORIGIN` unset unless using a custom HTTPS domain.
+3. In the web service's **Connect → Outbound** panel, copy the
+   [outbound IP ranges](https://render.com/docs/outbound-ip-addresses) into the Atlas
+   project's IP access list. If the first deployment timed out, redeploy after access is active.
+   These outbound ranges are unrelated to inbound proxy trust. Only set `TRUSTED_PROXY_IPS`
+   for known inbound proxy addresses. Otherwise sign-in limits may be shared behind a proxy.
+4. Check `/api/health` for `{"status":"ok"}`, then register, create a project and run the
+   walkthrough below. The [free instance](https://render.com/docs/free) can take about a
+   minute to wake after inactivity.
+
 ## Try a regression
 
 1. Create **Storefront** with key **SHOP**. Report “Cart quantity resets after refresh”.

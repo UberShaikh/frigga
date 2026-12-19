@@ -60,7 +60,8 @@ function Editor({ project, bug }: { project: Project, bug?: Bug }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || conflict) return
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const data = new FormData(form)
     const read = (name: string) => String(data.get(name) ?? '').trim()
     const invalid: Record<string, string> = {}
     for (const name of data.keys()) {
@@ -85,6 +86,13 @@ function Editor({ project, bug }: { project: Project, bug?: Bug }) {
     setUncertain(false)
     try {
       const result = await api<Bug>(path, { method: bug ? 'PATCH' : 'POST', body })
+      if (!form.isConnected) return
+      if (form.closest('[hidden]')) {
+        setUncertain(!bug)
+        setConflict(true)
+        setError('Report saved. Open the issue list to see the latest version.')
+        return
+      }
       saved.current = true
       void navigate(`${list}/bugs/${result.id}${search}`, { replace: true })
     } catch (failure) {
@@ -176,7 +184,7 @@ function Editor({ project, bug }: { project: Project, bug?: Bug }) {
           </footer>
         </section>
         {error && <p role="alert" className="error">{error}{' '}
-          {conflict && <a href={back} target="_blank" rel="noopener noreferrer">Review the current report in a new tab</a>}
+          {conflict && bug && <a href={back} target="_blank" rel="noopener noreferrer">Review the current report in a new tab</a>}
           {uncertain && <a href={list} target="_blank" rel="noopener noreferrer">Check all project issues in a new tab</a>}
         </p>}
         <div className={styles.actions}>

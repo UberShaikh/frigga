@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=../.env --watch src/dev.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=../.env dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run src/"
   },
   "dependencies": {
     "cookie": "^1.1.1",

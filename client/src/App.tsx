@@ -13,12 +13,27 @@ import styles from './App.module.css'
 export function App() {
   const [user, setUser] = useState<User | null>()
   const [expired, setExpired] = useState(false)
+  const [accountChanged, setAccountChanged] = useState(false)
+  const activeUserId = useRef<string | undefined>(undefined)
   const [checking, setChecking] = useState(true)
   const [error, setError] = useState('')
   const channel = useRef<BroadcastChannel | null>(null)
   const request = useRef<AbortController | null>(null)
   const previous = useRef<string | undefined>(undefined)
   const { pathname } = useLocation()
+
+  const acceptSession = useCallback((next: User | null) => {
+    // A different tab can replace the cookie while this tab still has unsaved work.
+    const switching = next && activeUserId.current && next.id !== activeUserId.current
+    const keepDraft = switching && !window.dispatchEvent(new Event('recheck:account-change', { cancelable: true }))
+    setAccountChanged(Boolean(keepDraft))
+    setExpired(Boolean(keepDraft))
+    setError('')
+    if (!keepDraft) {
+      activeUserId.current = next?.id
+      setUser(next)
+    }
+  }, [])
 
   const check = useCallback(async (hide: boolean) => {
     request.current?.abort()
@@ -28,12 +43,11 @@ export function App() {
     try {
       const current = await api<User>('/auth/me', { signal: controller.signal })
       if (controller.signal.aborted) return
-      setUser(current)
-      setExpired(false)
-      setError('')
+      acceptSession(current)
     } catch (failure) {
       if (controller.signal.aborted) return
       if (failure instanceof ApiError && failure.status === 401) {
+        setAccountChanged(false)
         setExpired(true)
         setError('')
       } else {
@@ -42,7 +56,7 @@ export function App() {
     } finally {
       if (!controller.signal.aborted) setChecking(false)
     }
-  }, [])
+  }, [acceptSession])
 
   useEffect(() => {
     const changes = new BroadcastChannel('recheck-session')
@@ -71,10 +85,8 @@ export function App() {
 
   function changeSession(next: User | null) {
     request.current?.abort()
-    setUser(next)
-    setExpired(false)
+    acceptSession(next)
     setChecking(false)
-    setError('')
     channel.current?.postMessage('changed')
   }
 
@@ -87,7 +99,7 @@ export function App() {
           <p role="alert">{error}</p>
           <button className="button" onClick={() => check(true)}>Retry</button>
         </main>
-      ) : (!user || expired) && <Auth expired={!!user} onSuccess={changeSession} />}
+      ) : (!user || expired) && <Auth expired={!!user} accountChanged={accountChanged} onSuccess={changeSession} />}
       {user && (
         <div hidden={checking || expired || !!error} key={user.id}>
           <Workspace user={user} onSignOut={() => changeSession(null)} />

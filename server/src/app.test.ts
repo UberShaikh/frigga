@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { createApp } from './app.ts'
+import { publicOrigin } from './server.ts'
 import { Bug, Project, Run, Session, User } from './models.ts'
 
 const origin = 'http://localhost:5173'
@@ -19,20 +20,42 @@ const report = {
 let replica: MongoMemoryReplSet
 const owner = request.agent(app).set('Origin', origin)
 let collection: string
+let projectNumber = 0
 
 beforeAll(async () => {
   replica = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
   await mongoose.connect(replica.getUri('recheck_test'))
   await Promise.all([User.init(), Session.init(), Project.init(), Bug.init(), Run.init()])
   await owner.post('/api/auth/register').send(account).expect(201)
-  const response = await owner.post('/api/projects').send({ name: 'Storefront', key: 'shop' }).expect(201)
+}, 900_000)
+
+beforeEach(async () => {
+  const key = 'TEST' + ++projectNumber
+  const response = await owner.post('/api/projects').send({ name: 'Storefront', key }).expect(201)
   collection = '/api/projects/' + response.body.id + '/bugs'
-}, 300_000)
+})
 
 afterAll(async () => {
   await mongoose.disconnect()
   await replica?.stop()
 }, 30_000)
+
+it('uses the Render URL, allows a custom domain and rejects insecure hosted origins', () => {
+  const env = { RENDER: 'true', RENDER_EXTERNAL_URL: 'https://example.onrender.com/' }
+  expect(publicOrigin(env, 10000)).toBe('https://example.onrender.com')
+  expect(publicOrigin({ ...env, APP_ORIGIN: 'https://bugs.example.test' }, 10000)).toBe('https://bugs.example.test')
+  expect(() => publicOrigin({ ...env, APP_ORIGIN: 'http://localhost:4000' }, 10000)).toThrow()
+  expect(publicOrigin({}, 4000)).toBe('http://localhost:4000')
+})
+
+it('serves health checks without authentication and issues secure cookies for HTTPS', async () => {
+  const hosted = 'https://example.onrender.com'
+  const client = request(createApp(hosted, true))
+  await client.get('/api/health').expect(200, { status: 'ok' })
+  await client.post('/api/auth/login').set('Origin', origin).send(account).expect(403)
+  const response = await client.post('/api/auth/login').set('Origin', hosted).send(account).expect(200)
+  expect(response.get('Set-Cookie')?.[0]).toContain('Secure')
+})
 
 it('normalizes email, hashes passwords and invalidates rotated, expired and logged-out sessions', async () => {
   const agent = request.agent(app).set('Origin', origin)
@@ -55,6 +78,33 @@ it('normalizes email, hashes passwords and invalidates rotated, expired and logg
   await agent.get('/api/auth/me').expect(401)
 })
 
+it('keeps the previous login and rolls back registration if the session insert fails', async () => {
+  const database = mongoose.connection.db
+  if (!database || database.databaseName !== 'recheck_test') throw new Error('Expected isolated test database')
+  const email = 'rollback@example.test'
+  await database.command({ collMod: 'sessions', validator: { userId: { $exists: false } } })
+  try {
+    await owner.post('/api/auth/register').send({ ...account, email }).expect(500)
+    expect(await User.exists({ email })).toBeNull()
+    const me = await owner.get('/api/auth/me').expect(200)
+    expect(me.body.email).toBe(account.email)
+  } finally {
+    await database.command({ collMod: 'sessions', validator: {} })
+  }
+})
+
+it.each([
+  { proxies: ['127.0.0.1', '::1'], trusted: true },
+  { proxies: ['192.0.2.10'], trusted: false },
+])('uses forwarded addresses for login limits only from trusted peers (trusted=$trusted)', async ({ proxies, trusted }) => {
+  const client = request(createApp(origin, false, proxies))
+  const attempt = (ip: string) => client.post('/api/auth/login')
+    .set('Origin', origin).set('X-Forwarded-For', ip).send({})
+  for (let i = 0; i < 15; i++) await attempt('192.0.2.1').expect(400)
+  await attempt('192.0.2.1').expect(429)
+  await attempt('192.0.2.2').expect(trusted ? 400 : 429)
+})
+
 it('rejects cross-origin writes, malformed JSON, invalid reports and forged properties', async () => {
   const before = await Bug.countDocuments()
   await owner.post(collection).set('Origin', 'http://other.test').send(report).expect(403)
@@ -71,8 +121,10 @@ it('allocates distinct keys and searches literal text with stable paging and sta
   const page = await owner.get(collection).query({ page: 2, q: '[3]', status: 'Open' }).expect(200)
   expect(page.body.total).toBe(13)
   expect(page.body.items).toHaveLength(1)
-  const exact = await owner.get(collection).query({ q: 'shop-1' }).expect(200)
-  expect(exact.body.items[0].key).toBe('SHOP-1')
+  expect(Object.keys(page.body.items[0]).sort()).toEqual(['id', 'key', 'severity', 'status', 'title', 'updatedAt'])
+  const key = created[0]?.body.key
+  const exact = await owner.get(collection).query({ q: key.toLowerCase() }).expect(200)
+  expect(exact.body.items[0].key).toBe(key)
   const filtered = await owner.get(collection).query({ status: 'Ready' }).expect(200)
   expect(filtered.body.total).toBe(0)
 })

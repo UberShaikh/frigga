@@ -14,9 +14,14 @@ export function useDraftGuard(dirty: boolean, prompt: string, saving = false) {
     function confirmSignOut(event: Event) {
       if (saving || !window.confirm(prompt)) event.preventDefault()
     }
+    function protectDraft(event: Event) {
+      if (!saved.current) event.preventDefault()
+    }
+    window.addEventListener('recheck:account-change', protectDraft)
     window.addEventListener('beforeunload', warn)
     window.addEventListener('recheck:before-signout', confirmSignOut)
     return () => {
+      window.removeEventListener('recheck:account-change', protectDraft)
       window.removeEventListener('beforeunload', warn)
       window.removeEventListener('recheck:before-signout', confirmSignOut)
     }

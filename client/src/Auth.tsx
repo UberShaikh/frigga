@@ -19,10 +19,11 @@ export function Brand() {
 
 type AuthProps = {
   expired?: boolean
+  accountChanged?: boolean
   onSuccess: (user: User) => void
 }
 
-export function Auth({ expired, onSuccess }: AuthProps) {
+export function Auth({ expired, accountChanged, onSuccess }: AuthProps) {
   const [register, setRegister] = useState(false)
   const [visible, setVisible] = useState(false)
   const [pending, setPending] = useState(false)
@@ -65,7 +66,8 @@ export function Auth({ expired, onSuccess }: AuthProps) {
         <Brand />
         <h1>{register ? 'Create your account' : 'Sign in'}</h1>
         <p className="muted">
-          {expired ? 'Your session expired. Sign in with the same account to keep your draft.'
+          {accountChanged ? 'The active account changed. Sign back into the original account to recover this draft.'
+            : expired ? 'Your session expired. Sign in with the same account to keep your draft.'
             : register ? 'Start a private workspace for your bug reports.'
             : 'Track bugs and verify fixes across builds.'}
         </p>
@@ -98,6 +100,9 @@ export function Auth({ expired, onSuccess }: AuthProps) {
             {pending ? (register ? 'Creating account…' : 'Signing in…') : (register ? 'Create account' : 'Sign in')}
           </button>
         </form>
+        {accountChanged && (
+          <a href="/" className="link">Discard this draft and open the active workspace</a>
+        )}
         {!expired && (
           <p className={styles.switchAuth}>
             {register ? 'Already have an account?' : 'New to ReCheck?'}{' '}

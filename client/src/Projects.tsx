@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { Box, ChartNoAxesColumnIncreasing, ChevronLeft, ChevronRight, ClipboardList, Plus, Search } from 'lucide-react'
 import { api, ApiError, messageFor, useQuery } from './api'
+import { useDraftGuard } from './useDraftGuard'
 import { STATUSES, type Bug, type Project } from './types'
 import styles from './Projects.module.css'
 
@@ -15,6 +16,8 @@ export function CreateProject({ first, onCreated }: CreateProjectProps) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [keyError, setKeyError] = useState('')
+  const [checkProjects, setCheckProjects] = useState(false)
+  const saved = useDraftGuard(false, '', pending)
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -22,17 +25,29 @@ export function CreateProject({ first, onCreated }: CreateProjectProps) {
     const form = event.currentTarget
     const name = new FormData(form).get('name')
     setPending(true)
+    setCheckProjects(false)
     setError('')
     setKeyError('')
     try {
-      onCreated(await api<Project>('/projects', { method: 'POST', body: { name, key } }))
+      const project = await api<Project>('/projects', { method: 'POST', body: { name, key } })
+      if (!form.isConnected) return
+      // A different tab may have changed the session while the write was in flight.
+      if (form.closest('[hidden]')) {
+        setCheckProjects(true)
+        setError('Project created. Check your projects to open it.')
+        return
+      }
+      saved.current = true
+      onCreated(project)
     } catch (failure) {
+      const uncertain = !(failure instanceof ApiError) || failure.status >= 500
+      setCheckProjects(uncertain || failure.status === 409)
       if (failure instanceof ApiError && (failure.status === 409 || failure.fields?.key)) {
         setKeyError(failure.fields?.key ?? failure.message)
         const input = form.elements.namedItem('key')
         if (input instanceof HTMLInputElement) input.focus()
       } else {
-        setError(messageFor(failure))
+        setError(uncertain ? 'Couldn’t confirm creation. Check your projects before retrying.' : messageFor(failure))
       }
     } finally {
       setPending(false)
@@ -63,8 +78,9 @@ export function CreateProject({ first, onCreated }: CreateProjectProps) {
           </p>
         </div>
         {error && <p role="alert" className="error">{error}</p>}
+        {checkProjects && <a href="/" target="_blank" rel="noopener noreferrer">Check projects in a new tab</a>}
         <div className={styles.formActions}>
-          {!first && <Link className="button" to="/">Cancel</Link>}
+          {!first && !pending && <Link className="button" to="/">Cancel</Link>}
           <button className="button primary" disabled={pending}>{pending ? 'Creating…' : 'Create project'}</button>
         </div>
       </form>
@@ -72,7 +88,8 @@ export function CreateProject({ first, onCreated }: CreateProjectProps) {
   )
 }
 
-type IssuePage = { items: Bug[], page: number, pageSize: number, total: number }
+type IssueRow = Pick<Bug, 'id' | 'key' | 'title' | 'severity' | 'status' | 'updatedAt'>
+type IssuePage = { items: IssueRow[], page: number, pageSize: number, total: number }
 
 export function Issues({ project }: { project: Project }) {
   const { search } = useLocation()

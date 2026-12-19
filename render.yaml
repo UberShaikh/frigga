@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: recheck
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node server/dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: ">=24.12.0 <25"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false

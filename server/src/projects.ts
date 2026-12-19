@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { Types, type PipelineStage } from 'mongoose'
 import { z } from 'zod'
 import { Bug, Project, Run, publicProject, publicRecord } from './models.ts'
 import { HttpError, conflict, notFound, objectId, pageSize, pagination } from './http.ts'
@@ -44,21 +45,39 @@ projects.param('projectId', async (_req, res, next, value) => {
 const collection = '/:projectId/bugs'
 const detail = '/:projectId/bugs/:bugId'
 
+// Count and page the same input so a concurrent write cannot split the two results.
+function pageStages(page: number): PipelineStage[] {
+  return [
+    { $facet: {
+      items: [
+        { $skip: (page - 1) * pageSize },
+        { $limit: pageSize },
+        { $set: { id: { $toString: '$_id' } } },
+        { $unset: ['_id', '__v'] },
+      ],
+      counts: [{ $count: 'total' }],
+    } },
+    { $project: { items: 1, total: { $ifNull: [{ $first: '$counts.total' }, 0] } } },
+  ]
+}
+
 projects.get(collection, async (req, res) => {
   const { q, status, page } = filters.parse(req.query)
   const filter = {
-    projectId: req.params.projectId,
+    projectId: new Types.ObjectId(req.params.projectId),
     ...(status && { status }),
     ...(q && { $or: [
       { key: q.toUpperCase() },
       { title: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
     ] }),
   }
-  const [items, total] = await Promise.all([
-    Bug.find(filter).sort({ updatedAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize),
-    Bug.countDocuments(filter),
+  const [result] = await Bug.aggregate([
+    { $match: filter },
+    { $sort: { updatedAt: -1, _id: -1 } },
+    { $project: { key: 1, title: 1, severity: 1, status: 1, updatedAt: 1 } },
+    ...pageStages(page),
   ])
-  res.json({ items: items.map(publicRecord), total, page, pageSize })
+  res.json({ ...result, page, pageSize })
 })
 
 projects.post(collection, async (req, res) => {
@@ -115,12 +134,12 @@ projects.post(`${detail}/transitions`, async (req, res) => {
 projects.get(`${detail}/runs`, async (req, res) => {
   const { page } = pagination.strict().parse(req.query)
   const bug = await findBug(req.params.projectId, req.params.bugId)
-  const filter = { bugId: bug._id }
-  const [items, total] = await Promise.all([
-    Run.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize),
-    Run.countDocuments(filter),
+  const [result] = await Run.aggregate([
+    { $match: { bugId: bug._id } },
+    { $sort: { createdAt: -1, _id: -1 } },
+    ...pageStages(page),
   ])
-  res.json({ items: items.map(publicRecord), total, page, pageSize })
+  res.json({ ...result, page, pageSize })
 })
 
 projects.post(`${detail}/runs`, async (req, res) => {

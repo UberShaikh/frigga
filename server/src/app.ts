@@ -1,11 +1,13 @@
 import express from 'express'
+import mongoose from 'mongoose'
 import { fileURLToPath } from 'node:url'
 import { authRouter, requireUser } from './auth.ts'
 import { HttpError, notFound, sendError } from './http.ts'
 import { projects } from './projects.ts'
 
-export function createApp(origin: string, serveClient = false) {
+export function createApp(origin: string, serveClient = false, trustedProxies: string[] = []) {
   const app = express()
+  if (trustedProxies.length) app.set('trust proxy', trustedProxies)
   app.disable('x-powered-by')
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -20,6 +22,10 @@ export function createApp(origin: string, serveClient = false) {
     next()
   })
   app.use('/api', express.json({ limit: '256kb' }))
+  app.get('/api/health', (_req, res) => {
+    const ready = mongoose.connection.readyState === 1
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' })
+  })
   app.use('/api/auth', authRouter(new URL(origin).protocol === 'https:'))
   app.use('/api/projects', requireUser, projects)
   app.use('/api', () => { throw notFound() })

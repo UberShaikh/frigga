@@ -110,6 +110,7 @@ function Runner({ bug, path }: { bug: Bug, path: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (problem || busy || error?.recovery === 'review') return
+    const form = event.currentTarget
     setBusy(true)
     setError(undefined)
     const answers = bug.steps.map(({ id }) => {
@@ -121,6 +122,12 @@ function Runner({ bug, path }: { bug: Bug, path: string }) {
         method: 'POST',
         body: { build: build.trim(), expectedRevision: bug.revision, answers },
       })
+      if (!form.isConnected) return
+      if (form.closest('[hidden]')) {
+        setBusy(false)
+        setError({ message: 'Run saved. Open the report to see the latest result.', recovery: 'review' })
+        return
+      }
       saved.current = true
       void navigate(issue, { replace: true, state: `run-saved-${updated.revision}` })
     } catch (err) {
